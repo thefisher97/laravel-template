@@ -1,0 +1,34 @@
+# Antigravity Blueprint Draft
+# Use this file to define your data schema and generate the project.
+
+models:
+  Product:
+    name: string:index
+    sku: string:unique
+    description: longtext:nullable
+    price: integer
+    status: enum:CategoryStatus  # Uses our existing Enum
+    category_id: id:foreign
+    created_by: id:foreign:users:nullable
+    
+  Category:
+    name: string:unique
+    active: boolean:default:true
+
+controllers:
+  Api\ProductController:
+    resource: Product
+
+# Custom tags for our generator logic
+architecture:
+  actions:
+    - CreateProduct
+    - UpdateProduct
+    - DeleteProduct
+  services:
+    - InventoryService
+
+filament:
+  resources:
+    - Product
+    - Category

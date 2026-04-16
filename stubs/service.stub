@@ -1,0 +1,15 @@
+<?php
+
+namespace {{ namespace }};
+
+class {{ class }} extends BaseService
+{
+    /**
+     * Coordinate complex domain logic.
+     */
+    public function performTask(array $params): array
+    {
+        // TODO: Coordinate between models and actions
+        return [];
+    }
+}

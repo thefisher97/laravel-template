@@ -1,0 +1,21 @@
+<?php
+
+use App\Http\Controllers\Executive\AuthController;
+use App\Http\Controllers\Executive\DashboardController;
+use Illuminate\Support\Facades\Route;
+
+// =========================================================================
+// RAMA MANUAL: PORTAL EJECUTIVO (OPCIONAL)
+// =========================================================================
+
+// Rutas Públicas de Invitado
+Route::prefix('executive')->middleware('executive.guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('executive.login');
+    Route::post('/login', [AuthController::class, 'login'])->name('executive.authenticate');
+});
+
+// Rutas Protegidas
+Route::prefix('executive')->middleware(['auth', 'executive.access'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('executive.dashboard');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('executive.logout');
+});

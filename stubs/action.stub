@@ -1,0 +1,25 @@
+<?php
+
+namespace {{ namespace }};
+
+use App\Support\UseCaseResult;
+use Exception;
+
+class {{ class }} extends BaseAction
+{
+    /**
+     * Execute the use case.
+     */
+    public function execute(array $data): UseCaseResult
+    {
+        return $this->transactional(function () use ($data) {
+            try {
+                // TODO: Implement business logic
+                
+                return UseCaseResult::success(['message' => 'Action executed successfully']);
+            } catch (Exception $e) {
+                return UseCaseResult::failed($e->getMessage());
+            }
+        });
+    }
+}

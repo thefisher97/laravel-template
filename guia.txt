@@ -1,0 +1,71 @@
+================================================================================
+GUÍA RÁPIDA: CÓMO INICIAR UN PROYECTO NUEVO CON ESTA PLANTILLA
+================================================================================
+
+Sigue estos pasos para crear una aplicación profesional desde cero con la 
+Arquitectura Premium, Seguridad Bancaria y Motor Generativo integrados.
+
+--------------------------------------------------------------------------------
+PASO 1: PREPARACIÓN
+--------------------------------------------------------------------------------
+Asegúrate de tener instalados:
+- PHP 8.2 o superior
+- Composer
+- Docker (opcional, pero recomendado)
+
+Este comando descargará Laravel 12 limpio, instalará Filament, Blueprint y 
+copiará toda la arquitectura de capas (Actions, Services, BaseClasses, etc.).
+
+OPCIONAL: Si necesitas activar el Portal Ejecutivo (Rama Manual):
+Añade el flag -WithPortal al comando anterior.
+
+--------------------------------------------------------------------------------
+PASO 3: DEFINICIÓN DEL DOMINIO (DRAFT)
+--------------------------------------------------------------------------------
+1. Entra a tu nueva carpeta: cd nombre-de-tu-app
+
+Tienes dos opciones para crear tu base de datos:
+
+OPCIÓN A: Modelado Agéntico (Recomendado)
+- Escribe tu descripción en "blueprints/esquema-descriptivo.md" (Lenguaje natural).
+- Pídele a tu IA: "Usa el prompt maestro en docs/modeling-master-prompt.md 
+  para convertir mi descripción en un archivo draft.yaml".
+- Copia el YAML generado en "blueprints/draft.yaml".
+
+OPCIÓN B: Modelado Manual
+- Abre el archivo "blueprints/sample-draft.yaml" y modifícalo.
+
+UNA VEZ TENGAS EL YAML:
+Ejecuta: php artisan blueprint:build
+
+--------------------------------------------------------------------------------
+PASO 4: IMPLEMENTACIÓN DE LÓGICA (COMANDO O AI)
+--------------------------------------------------------------------------------
+Opción Manual (Comando Premium):
+Para crear las capas de un módulo nuevo (Action, Service, Enum) en un segundo:
+   
+   php artisan make:architecture NombreModulo
+
+"Usa las reglas en docs/ai-generator-rules.md para crear el Action [Nombre] y 
+el Service [Nombre] para el módulo [X]."
+
+UX y Velocidad Percibida:
+Usa el componente <x-premium-skeleton /> para crear estados de carga elegantes.
+Consulta docs/filament-loading.md para integrarlo con tablas de Filament.
+
+--------------------------------------------------------------------------------
+PASO 5: LEVANTAR EL ENTORNO
+--------------------------------------------------------------------------------
+1. Inicia Docker: docker-compose up -d
+2. Ejecuta migraciones: php artisan migrate --seed
+3. Accede al Login Premium: http://localhost/admin/login
+4. Monitoreo de Salud: http://localhost/api/health
+
+--------------------------------------------------------------------------------
+NOTAS DE SEGURIDAD
+--------------------------------------------------------------------------------
+- El login ya captura huella digital (Fingerprinting).
+- Los modelos registran auditoría automáticamente.
+- Manejo de Errores: Las excepciones devuelven JSON Premium unificado.
+- Revisa "docs/plantilla-arquitectura.md" para convenciones de código.
+================================================================================
