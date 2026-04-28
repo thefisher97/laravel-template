@@ -1,0 +1,8 @@
+{
+    "require": {
+        "filament/filament": "3.2"
+    },
+    "require-dev": {
+        "laravel-shift/blueprint": "^2.12"
+    }
+}

@@ -1,9 +1,0 @@
-{
-    "recommendations": [
-        "bmewburn.vscode-intelephense-client",
-        "amiralizadeh94.laravel-extra-intellisense",
-        "ryanluker.vscode-pest-php",
-        "onecentlin.laravel-blade",
-        "shufo.vscode-blade-formatter"
-    ]
-}
