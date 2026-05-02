@@ -15,14 +15,18 @@ class HealthService extends BaseService
      */
     public function check(): array
     {
+        $services = [
+            'database' => $this->checkDatabase(),
+            'cache'    => $this->checkCache(),
+            'storage'  => $this->checkStorage(),
+        ];
+
+        $isHealthy = collect($services)->every(fn ($s) => $s['status'] === 'up');
+
         return [
-            'status' => 'ok',
+            'status'    => $isHealthy ? 'ok' : 'degraded',
             'timestamp' => now()->toIso8601String(),
-            'services' => [
-                'database' => $this->checkDatabase(),
-                'cache' => $this->checkCache(),
-                'storage' => $this->checkStorage(),
-            ],
+            'services'  => $services,
         ];
     }
 

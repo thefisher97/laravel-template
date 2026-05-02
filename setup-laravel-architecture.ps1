@@ -2,11 +2,13 @@
 # This script scaffolds a complete, professional architecture into your project.
 
 param(
-    [string]$Target = ".",
+    [string]$Target     = ".",
     [switch]$Interactive = $true,
-    [switch]$SkipDeps = $false,
-    [switch]$Fresh = $false,
-    [switch]$WithPortal = $false
+    [switch]$SkipDeps   = $false,
+    [switch]$Fresh      = $false,
+    [switch]$WithPortal = $false,
+    [switch]$WithExampleCategory = $false,
+    [switch]$SkipTests  = $false
 )
 
 $SourcePath = $PSScriptRoot
@@ -17,8 +19,8 @@ if ($Fresh) {
         Write-Error "Please specify a Target folder name for a Fresh installation."
         exit
     }
-    Write-Host "--- Installing Fresh Laravel Project ---" -ForegroundColor Yellow
-    composer create-project laravel/laravel $Target
+    Write-Host "--- Installing Fresh Laravel Project (Laravel 11) ---" -ForegroundColor Yellow
+    composer create-project laravel/laravel:^11.0 $Target
 }
 
 $ProjectName = (Get-Item $Target).Name
@@ -28,7 +30,7 @@ Write-Host "Project: $ProjectName" -ForegroundColor Gray
 Write-Host "Source: $SourcePath" -ForegroundColor Gray
 
 # 1. Define folder structure and files to copy
-$FoldersToCopy = @("app", "bootstrap", "database", "docker", "docs", "resources", "routes", ".github", ".vscode")
+$FoldersToCopy = @("app", "bootstrap", "database", "docker", "docs", "resources", "routes", "stubs", "blueprints", ".github", ".vscode")
 $FilesToCopy = @("docker-compose.yml", ".editorconfig", "template_readme.md")
 
 # 2. Scaffolding Folders and Files
@@ -86,19 +88,62 @@ if (Test-Path (Join-Path $Target "composer.json")) {
         }
 
         if ($runComposer) {
-            Write-Host "Running composer install... (this may take a while)" -ForegroundColor Yellow
-            composer install --quiet
-            
-            # Install Filament & Blueprint automatically if fresh
-            if ($Fresh) {
-                Write-Host "Installing Filament and Blueprint..." -ForegroundColor Yellow
-                composer require "filament/filament:^3.2" --quiet
-                composer require --dev "laravel-shift/blueprint" --quiet
+            Push-Location $Target
+            try {
+                Write-Host "Running composer install... (this may take a while)" -ForegroundColor Yellow
+                composer install --quiet
+
+                if ($Fresh) {
+                    Write-Host "Installing Filament, Blueprint and Pest..." -ForegroundColor Yellow
+                    composer require "filament/filament:^5.0" --quiet
+                    composer require --dev "laravel-shift/blueprint" --quiet
+                    composer require --dev "pestphp/pest" "pestphp/pest-plugin-laravel" --quiet
+                    php artisan pest:install --quiet
+                }
+
+                php artisan key:generate --quiet
+                Write-Host "[OK] Composer dependencies installed and key generated" -ForegroundColor Green
+            } finally {
+                Pop-Location
             }
-            
-            php artisan key:generate --quiet
-            Write-Host "[OK] Composer dependencies installed and Key generated" -ForegroundColor Green
         }
+    }
+}
+
+# Registrar AdminPanelProvider en bootstrap/providers.php del proyecto generado
+$providersFile = Join-Path $Target "bootstrap\providers.php"
+if (Test-Path $providersFile) {
+    $content = Get-Content $providersFile -Raw
+    $providerClass = "    App\Providers\Filament\AdminPanelProvider::class,"
+
+    if ($content -notlike "*AdminPanelProvider*") {
+        $content = $content -replace "(\];)", "$providerClass`n`$1"
+        Set-Content -Path $providersFile -Value $content
+        Write-Host "[OK] AdminPanelProvider registrado en bootstrap/providers.php" -ForegroundColor Green
+    } else {
+        Write-Host "[SKIP] AdminPanelProvider ya estaba registrado" -ForegroundColor Gray
+    }
+}
+
+# Agregar canal audit a config/logging.php del proyecto generado
+$loggingConfig = Join-Path $Target "config\logging.php"
+if (Test-Path $loggingConfig) {
+    $content = Get-Content $loggingConfig -Raw
+    if ($content -notlike "*'audit'*") {
+        $auditChannel = @"
+
+        'audit' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/audit.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'replace_placeholders' => true,
+        ],
+"@
+        $content = $content -replace "('channels' => \[)", "`$1$auditChannel"
+        Set-Content -Path $loggingConfig -Value $content
+        Write-Host "[OK] Canal audit agregado a config/logging.php" -ForegroundColor Green
+    } else {
+        Write-Host "[SKIP] Canal audit ya existia" -ForegroundColor Gray
     }
 }
 
@@ -130,12 +175,82 @@ if ($WithPortal) {
             Add-Content -Path (Join-Path $Target "routes\web.php") -Value "`n$routeStub"
             Write-Host "[OK] Executive Portal scaffolded and routes registered" -ForegroundColor Green
         }
+
+        # Registrar aliases de middleware ejecutivo en bootstrap/app.php
+        $appFile = Join-Path $Target "bootstrap\app.php"
+        if (Test-Path $appFile) {
+            $content = Get-Content $appFile -Raw
+            if ($content -notlike "*executive.guest*") {
+                $aliases = @"
+    `$middleware->alias([
+        'executive.guest'  => \App\Http\Middleware\EnsureExecutiveGuest::class,
+        'executive.access' => \App\Http\Middleware\EnsureExecutiveAccess::class,
+    ]);
+"@
+                $content = $content -replace "(->withMiddleware\(function \(Middleware \`$middleware\) \{)", "`$1`n$aliases"
+                Set-Content -Path $appFile -Value $content
+                Write-Host "[OK] Middlewares ejecutivos registrados" -ForegroundColor Green
+            }
+        }
     }
 }
 
+# Copiar modulo Category de ejemplo si se solicita
+if ($WithExampleCategory) {
+    $examplesPath = Join-Path $SourcePath "examples\category"
+    if (Test-Path $examplesPath) {
+        $dirs = @("app\Models", "app\Enums", "app\Services", "app\Actions\Categories", "tests\Feature\Actions")
+        foreach ($dir in $dirs) {
+            $dest = Join-Path $Target $dir
+            New-Item -ItemType Directory -Path $dest -Force | Out-Null
+        }
+        Copy-Item -Path "$examplesPath\app\*"   -Destination (Join-Path $Target "app")   -Recurse -Force
+        Copy-Item -Path "$examplesPath\tests\*" -Destination (Join-Path $Target "tests") -Recurse -Force
+        Write-Host "[OK] Modulo Category de ejemplo copiado" -ForegroundColor Green
+    }
+}
+
+# ============================================================
+# Validacion Final
+# ============================================================
+Write-Host "`n--- Validando proyecto generado ---" -ForegroundColor Cyan
+
+Push-Location $Target
+try {
+    php artisan config:clear | Out-Null
+    php artisan route:clear  | Out-Null
+
+    $routeCheck = php artisan route:list 2>&1
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "[OK] Routes OK" -ForegroundColor Green
+    } else {
+        Write-Host "[WARN] Routes check failed - review manually" -ForegroundColor Yellow
+    }
+
+    if (-not $SkipTests) {
+        Write-Host "Running tests..." -ForegroundColor Yellow
+        php artisan test
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "[OK] Tests OK" -ForegroundColor Green
+        } else {
+            Write-Host "[WARN] Some tests failed" -ForegroundColor Yellow
+        }
+    }
+} finally {
+    Pop-Location
+}
+
 Write-Host "`n--- Premium Architecture Setup Complete! ---" -ForegroundColor Blue
+Write-Host "Project: $ProjectName" -ForegroundColor Cyan
+Write-Host ""
 Write-Host "Next steps:"
-Write-Host "1. Check the documentation in /docs/plantilla-arquitectura.md"
-Write-Host "2. Start your Docker stack: docker-compose up -d"
-Write-Host "3. Log in through the Premium Login page at /admin/login"
-Write-Host "4. Follow the 'Category' module blueprint to build your app."
+Write-Host "  cd $Target"
+Write-Host "  php artisan migrate"
+Write-Host "  php artisan serve"
+Write-Host ""
+Write-Host "Admin panel: http://127.0.0.1:8000/admin/login"
+Write-Host "Health check: http://127.0.0.1:8000/api/health"
+Write-Host ""
+Write-Host "Once verified, you can delete the template:"
+Write-Host "  cd .."
+Write-Host "  Remove-Item .\laravel-template -Recurse"

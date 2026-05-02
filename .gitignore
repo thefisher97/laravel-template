@@ -17,3 +17,8 @@ yarn-error.log
 /.idea
 /.vscode
 vendor
+
+# Proyectos generados desde este template
+CountCollector/
+SistemaCamaras/
+MiProyecto/

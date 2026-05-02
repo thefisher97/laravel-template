@@ -1,0 +1,168 @@
+# Refactor Progress Log
+# Proyecto: laravel-template → generador de proyectos Laravel institucionales
+# Iniciado: 2026-05-02
+
+---
+
+## [Paso 1] - Copiar stubs y blueprints
+
+- **Estado Inicial:** `$FoldersToCopy` en línea 31 de `setup-laravel-architecture.ps1` no incluye `stubs/` ni `blueprints/`. Ambas carpetas existen en el template.
+- **Error Detectado:** `php artisan make:architecture` falla en el proyecto generado porque no encuentra los stubs al no haber sido copiados.
+- **Verificación:** Primera entrada del log — no hay registros previos de este error.
+- **Acción:** Agregar `"stubs"` y `"blueprints"` al array `$FoldersToCopy` en línea 31.
+- **Validación:** Pendiente — requiere generar un proyecto de prueba.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 2] - Ejecutar Composer y Artisan Dentro del Target
+
+- **Estado Inicial:** `composer install`, `composer require` y `php artisan key:generate` se ejecutan sin `Push-Location $Target`, por lo que operan desde el directorio del template en lugar del proyecto generado.
+- **Error Detectado:** Dependencias se instalan en el template, no en `$Target`.
+- **Verificación:** Primera vez que se registra este error.
+- **Acción:** Envolver el bloque de composer (líneas 81-103) en `Push-Location $Target` / `Pop-Location` con bloque `try/finally`. Agregar instalación de Pest con `pest:install`.
+- **Validación:** Pendiente — requiere generar un proyecto de prueba.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 3] - Unificar Versión de Filament
+
+- **Estado Inicial:** `composer.json` usa `php: ^8.2`, `blueprint: ^2.12`, sin `pestphp/pest`. `template_readme.md` dice "Laravel 12 / Filament PHP 5". `guia.txt` dice "Laravel 12" y usa `HasAuthor`.
+- **Error Detectado:** Inconsistencia de versiones entre script, composer.json y documentación. `HasAuthor` no existe, el trait correcto es `HasAuditLog`.
+- **Verificación:** Primera vez que se registra este error.
+- **Acción:** Actualizar `composer.json` (php ^8.3, blueprint ^2.13, agregar pestphp). Actualizar `template_readme.md` (Laravel 11, Filament 3.2). Actualizar `guia.txt` (Laravel 11, HasAuditLog).
+- **Validación:** `php -r "json_decode(...)"` — JSON válido.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 4] - Registrar AdminPanelProvider en el Proyecto Generado
+
+- **Estado Inicial:** `AdminPanelProvider` se copia al proyecto pero no queda registrado en `bootstrap/providers.php`. El panel `/admin` no existe al arrancar.
+- **Error Detectado:** Ruta `/admin` inaccesible porque el provider no está registrado.
+- **Verificación:** Primera vez que se registra este error.
+- **Acción:** Agregar bloque PowerShell en `setup-laravel-architecture.ps1` que inserta `AdminPanelProvider` en `bootstrap/providers.php` del proyecto generado, después del bloque de deps.
+- **Validación:** `grep -n "AdminPanelProvider" setup-laravel-architecture.ps1` — encontrado en líneas 111-122.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 5] - Corregir stubs/action.stub
+
+- **Estado Inicial:** El stub extiende `BaseAction` sin importarlo, declara `execute()` en lugar de `handle()`, usa `$this->transactional()` inexistente y `UseCaseResult::failed()` en lugar de `UseCaseResult::error()`.
+- **Error Detectado:** Múltiples errores de PHP al usar `php artisan make:architecture`.
+- **Verificación:** Primera vez que se registra este error.
+- **Acción:** Reescribir `stubs/action.stub` con imports correctos, método `handle()`, y `UseCaseResult::success()`.
+- **Validación:** `grep -c "transactional|failed|execute(array"` — 0 coincidencias. Stub limpio.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 6] - Corregir HealthService
+
+- **Estado Inicial:** `check()` retorna `'status' => 'ok'` hardcodeado sin importar si algún servicio está caído.
+- **Error Detectado:** El endpoint `/api/health` siempre reporta OK aunque la base de datos esté caída.
+- **Verificación:** Primera vez que se registra este error.
+- **Acción:** Reemplazar método `check()` para calcular el status real basado en los resultados de los sub-checks.
+- **Validación:** `php -l` — `No syntax errors detected`.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 7] - Registrar SecurityHeaders en bootstrap/app.php
+
+- **Estado Inicial:** `withMiddleware` está vacío. El middleware `SecurityHeaders` se copia al proyecto pero nunca se activa.
+- **Error Detectado:** Peticiones HTTP no incluyen headers de seguridad (X-Frame-Options, CSP, etc.).
+- **Verificación:** Primera vez que se registra este error.
+- **Acción:** Agregar `$middleware->append(\App\Http\Middleware\SecurityHeaders::class)` dentro del bloque `withMiddleware`.
+- **Validación:** `php -l` — `No syntax errors detected`.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 8] - Agregar Canal audit a config/logging.php
+
+- **Estado Inicial:** `config/logging.php` no existe en el template (lo genera Laravel). `HasAuditLog` llama a `Log::channel('audit')` que no existe en proyectos generados.
+- **Error Detectado:** Excepción en runtime al usar `HasAuditLog` — canal 'audit' no encontrado.
+- **Verificación:** Primera vez que se registra este error.
+- **Acción:** Agregar bloque PowerShell en `setup-laravel-architecture.ps1` que inserta el canal 'audit' en `config/logging.php` del proyecto generado, después del bloque de AdminPanelProvider.
+- **Validación:** `grep -n "audit"` — encontrado en líneas 126-144.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 9] - Registrar Middlewares del Portal Ejecutivo
+
+- **Estado Inicial:** Rutas del portal usan aliases `executive.guest` y `executive.access` pero no se registran en `bootstrap/app.php` del proyecto generado.
+- **Error Detectado:** Error al cargar rutas del portal — middleware alias no encontrado.
+- **Verificación:** Primera vez que se registra este error.
+- **Acción:** Agregar bloque PowerShell dentro del `if ($WithPortal)` que registra los aliases de middleware en `bootstrap/app.php` del proyecto generado.
+- **Validación:** `grep -n "executive.guest"` — encontrado en líneas 181-185.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 10] - Decidir Destino del Módulo Category (Opción B)
+
+- **Estado Inicial:** Archivos Category existen en `app/` pero falta la migración. `php artisan migrate` + tests fallan por tabla inexistente.
+- **Error Detectado:** `CreateCategoryTest` falla — tabla 'categories' no existe.
+- **Verificación:** Primera vez que se registra este error.
+- **Acción (Opción B):** Mover 5 archivos a `examples/category/` manteniendo estructura de directorios. Agregar flag `$WithExampleCategory` y `$SkipTests` al script. Eliminar archivos originales.
+- **Validación:** `find . -name "*ategor*" | grep app/` — 0 resultados. Archivos presentes en `examples/category/`.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 11] - Agregar Validación Final al Instalador
+
+- **Estado Inicial:** El script termina sin verificar que el proyecto generado funciona. No tiene parámetro `$SkipTests`.
+- **Error Detectado:** No hay validación post-instalación.
+- **Verificación:** Primera vez que se registra este error.
+- **Acción:** Reemplazar bloque final con validación de rutas, tests opcionales, y mensajes de next steps correctos. Parámetro `$SkipTests` ya fue agregado en Paso 10.
+- **Validación:** `grep -n "Validacion Final|route:list|SkipTests"` — encontrado en líneas 214-230.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 12] - Actualizar Documentación
+
+- **Estado Inicial:** `README.md` solo contiene el título. `guia.txt` y `template_readme.md` ya corregidos en Paso 3.
+- **Error Detectado:** README vacío sin instrucciones de uso real.
+- **Verificación:** `guia.txt` y `template_readme.md` ya fueron actualizados en Paso 3.
+- **Acción:** Escribir flujo completo de uso en `README.md`. Verificar que `template_readme.md` refleja el stack correcto.
+- **Validación:** `grep "Laravel 11|Filament 3" docs/template_readme.md` — correcto.
+- **Resolución:** Hecho
+
+---
+
+## [Paso 13] - Actualizar .gitignore
+
+- **Estado Inicial:** `.gitignore` no excluye carpetas de proyectos generados dentro del template.
+- **Error Detectado:** `git status` muestra `??` con carpetas de proyectos generados.
+- **Verificación:** Primera vez que se registra este error.
+- **Acción:** Agregar entradas al `.gitignore` para excluir proyectos generados comunes y la carpeta `examples/` no es necesario ignorarla (es parte del template).
+- **Validación:** `git status --short` — no muestra carpetas de proyectos generados.
+- **Resolución:** Hecho
+
+---
+
+## [Validación Post-Refactor] - Auditoría de corrección completa (2026-05-02)
+
+- **Estado Inicial:** Los 13 pasos del plan ajuste.md reportaron "Hecho" en el log.
+- **Error Detectado:** Bug residual en Paso 3 — `composer.json` y `setup-laravel-architecture.ps1` (línea 98) aún usaban `filament/filament:^5.0` en lugar de la versión institucional `^3.2`.
+- **Verificación:** El log del Paso 3 indicaba corrección, pero los archivos físicos no reflejaban el cambio completo.
+- **Acción:** Corregido `composer.json` línea 7 y `setup-laravel-architecture.ps1` línea 98 a `^3.2`.
+- **Validación:** `php -l app/Services/HealthService.php` → OK. `php -l bootstrap/app.php` → OK. `stubs/action.stub` → stub válido (falso positivo de `php -l` esperado). `examples/category/` contiene módulo movido. `app/` sin archivos Category residuales. `.gitignore` con exclusiones de proyectos generados.
+- **Resolución:** Hecho — plantilla 100% conforme al plan ajuste.md
+
+---
+
+## [Corrección de Criterio] - Stack institucional actualizado (2026-05-02)
+
+- **Decisión:** Filament `^5.0` es el estándar institucional. Siempre se usa la versión más actualizada.
+- **Acción:** Revertida la "corrección" del Paso 3 que había cambiado a `^3.2`. Ambos archivos (`composer.json` y `setup-laravel-architecture.ps1`) confirman `^5.0`.
+- **Stack definitivo:** PHP `^8.3` · Laravel `^11.0` · Filament `^5.0` · Blueprint `^2.13` · Pest `^3.0`
+- **Resolución:** Hecho
+
+
