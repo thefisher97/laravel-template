@@ -19,8 +19,8 @@ if ($Fresh) {
         Write-Error "Please specify a Target folder name for a Fresh installation."
         exit
     }
-    Write-Host "--- Installing Fresh Laravel Project (Laravel 11) ---" -ForegroundColor Yellow
-    composer create-project laravel/laravel:^11.0 $Target
+    Write-Host "--- Installing Fresh Laravel Project (Laravel 12) ---" -ForegroundColor Yellow
+    composer create-project laravel/laravel:^12.0 $Target
 }
 
 $ProjectName = (Get-Item $Target).Name
@@ -90,15 +90,37 @@ if (Test-Path (Join-Path $Target "composer.json")) {
         if ($runComposer) {
             Push-Location $Target
             try {
-                Write-Host "Running composer install... (this may take a while)" -ForegroundColor Yellow
-                composer install --quiet
-
                 if ($Fresh) {
-                    Write-Host "Installing Filament, Blueprint and Pest..." -ForegroundColor Yellow
-                    composer require "filament/filament:^5.0" --quiet
-                    composer require --dev "laravel-shift/blueprint" --quiet
-                    composer require --dev "pestphp/pest" "pestphp/pest-plugin-laravel" --quiet
+                    # Inject all packages into composer.json before a single resolution pass.
+                    # Running separate `composer require` calls against an existing lock file
+                    # causes constraint conflicts with packages like Filament 5.
+                    Write-Host "Injecting Filament, Blueprint and Pest into composer.json..." -ForegroundColor Yellow
+                    $composerJsonPath = Join-Path $PWD "composer.json"
+                    $composerData = Get-Content $composerJsonPath -Raw | ConvertFrom-Json
+
+                    $composerData.require | Add-Member -NotePropertyName "filament/filament" -NotePropertyValue "^5.0" -Force
+
+                    $composerData.'require-dev' | Add-Member -NotePropertyName "laravel-shift/blueprint"       -NotePropertyValue "^2.13" -Force
+                    $composerData.'require-dev' | Add-Member -NotePropertyName "pestphp/pest"                  -NotePropertyValue "^3.0"  -Force
+                    $composerData.'require-dev' | Add-Member -NotePropertyName "pestphp/pest-plugin-laravel"   -NotePropertyValue "^3.0"  -Force
+
+                    # Ensure plugins required by Filament and Pest are allowed
+                    $composerData.config.'allow-plugins' | Add-Member -NotePropertyName "pestphp/pest-plugin" -NotePropertyValue $true -Force
+                    $composerData.config.'allow-plugins' | Add-Member -NotePropertyName "php-http/discovery"  -NotePropertyValue $true -Force
+
+                    $composerData | ConvertTo-Json -Depth 10 | Set-Content -Path $composerJsonPath -Encoding UTF8
+                    Write-Host "[OK] composer.json updated with all project dependencies" -ForegroundColor Green
+
+                    Write-Host "Running composer update (resolving all dependencies)..." -ForegroundColor Yellow
+                    composer update --quiet
+                    if ($LASTEXITCODE -ne 0) {
+                        Write-Host "[WARN] composer update failed — check output above and resolve manually" -ForegroundColor Yellow
+                    }
+
                     php artisan pest:install --quiet
+                } else {
+                    Write-Host "Running composer install... (this may take a while)" -ForegroundColor Yellow
+                    composer install --quiet
                 }
 
                 php artisan key:generate --quiet
@@ -140,8 +162,12 @@ if (Test-Path $loggingConfig) {
         ],
 "@
         $content = $content -replace "('channels' => \[)", "`$1$auditChannel"
-        Set-Content -Path $loggingConfig -Value $content
-        Write-Host "[OK] Canal audit agregado a config/logging.php" -ForegroundColor Green
+        try {
+            Set-Content -Path $loggingConfig -Value $content -ErrorAction Stop
+            Write-Host "[OK] Canal audit agregado a config/logging.php" -ForegroundColor Green
+        } catch {
+            Write-Host "[WARN] No se pudo escribir config/logging.php (archivo en uso). Agrégalo manualmente." -ForegroundColor Yellow
+        }
     } else {
         Write-Host "[SKIP] Canal audit ya existia" -ForegroundColor Gray
     }

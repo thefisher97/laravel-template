@@ -3,7 +3,7 @@
 Built with the **Antigravity Premium Architecture** standard.
 
 ## 🚀 Core Stack
-- **Framework:** Laravel 11
+- **Framework:** Laravel 12
 - **Admin Panel:** Filament 5, Blueprint 2.13, Pest 3
 - **Testing:** Pest PHP
 - **Frontend:** Tailwind CSS + Vite

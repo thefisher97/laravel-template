@@ -2,7 +2,7 @@
 
 Generador de proyectos Laravel institucionales con arquitectura premium, seguridad y motor generativo integrados.
 
-**Stack:** PHP 8.3 / Laravel 11 / Filament 5 / Blueprint 2.13 / Pest 3
+**Stack:** PHP 8.3 / Laravel 12 / Filament 5 / Blueprint 2.13 / Pest 3
 
 ---
 
