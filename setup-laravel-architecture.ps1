@@ -30,20 +30,21 @@ Write-Host "Project: $ProjectName" -ForegroundColor Gray
 Write-Host "Source: $SourcePath" -ForegroundColor Gray
 
 # 1. Define folder structure and files to copy
-$FoldersToCopy = @("app", "bootstrap", "database", "docker", "docs", "resources", "routes", "stubs", "blueprints", ".github", ".vscode")
+$FoldersToCopy = @("app", "bootstrap", "database", "docker", "docs", "resources", "routes", "stubs", "blueprints", "github-template", ".vscode")
 $FilesToCopy = @("docker-compose.yml", ".editorconfig", "template_readme.md")
 
 # 2. Scaffolding Folders and Files
 foreach ($folder in $FoldersToCopy) {
     $src = Join-Path $SourcePath $folder
-    $dest = Join-Path $Target $folder
+    $destFolder = if ($folder -eq "github-template") { ".github" } else { $folder }
+    $dest = Join-Path $Target $destFolder
     
     if (Test-Path $src) {
         if (-not (Test-Path $dest)) {
             New-Item -ItemType Directory -Path $dest -Force | Out-Null
         }
         Copy-Item -Path "$src\*" -Destination $dest -Recurse -Force
-        Write-Host "[OK] Scaffolded folder: $folder" -ForegroundColor Green
+        Write-Host "[OK] Scaffolded folder: $destFolder" -ForegroundColor Green
     }
 }
 
@@ -108,7 +109,9 @@ if (Test-Path (Join-Path $Target "composer.json")) {
                     $composerData.config.'allow-plugins' | Add-Member -NotePropertyName "pestphp/pest-plugin" -NotePropertyValue $true -Force
                     $composerData.config.'allow-plugins' | Add-Member -NotePropertyName "php-http/discovery"  -NotePropertyValue $true -Force
 
-                    $composerData | ConvertTo-Json -Depth 10 | Set-Content -Path $composerJsonPath -Encoding UTF8
+                    $jsonContent = $composerData | ConvertTo-Json -Depth 10
+                    $utf8NoBom = New-Object System.Text.UTF8Encoding $False
+                    [System.IO.File]::WriteAllText($composerJsonPath, $jsonContent, $utf8NoBom)
                     Write-Host "[OK] composer.json updated with all project dependencies" -ForegroundColor Green
 
                     Write-Host "Running composer update (resolving all dependencies)..." -ForegroundColor Yellow
