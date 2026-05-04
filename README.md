@@ -22,7 +22,7 @@ git clone https://github.com/thefisher97/laravel-template.git
 cd laravel-template
 
 # 2. Generar nuevo proyecto
-powershell -File .\setup-laravel-architecture.ps1 -Target ..\MiProyecto -Fresh
+powershell -NoProfile -File .\setup-laravel-architecture.ps1 -Target ..\MiProyecto -Fresh
 
 # 3. Entrar al proyecto generado
 cd ..\MiProyecto

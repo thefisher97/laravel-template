@@ -213,7 +213,7 @@ if ($WithPortal) {
         'executive.access' => \App\Http\Middleware\EnsureExecutiveAccess::class,
     ]);
 "@
-                $content = $content -replace "(->withMiddleware\(function \(Middleware \`$middleware\) \{)", "`$1`n$aliases"
+                $content = $content -replace '(->withMiddleware\(function \(Middleware \$middleware\) \{)', ('$1' + "`n" + $aliases)
                 Set-Content -Path $appFile -Value $content
                 Write-Host "[OK] Middlewares ejecutivos registrados" -ForegroundColor Green
             }
