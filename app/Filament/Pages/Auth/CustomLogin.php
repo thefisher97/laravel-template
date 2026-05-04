@@ -2,20 +2,21 @@
 
 namespace App\Filament\Pages\Auth;
 
-use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Hidden;
 use App\Models\User;
 use App\Services\SecurityService;
 use Filament\Facades\Filament;
-use Filament\Http\Responses\Auth\Contracts\LoginResponse;
-use Filament\Pages\Auth\Login as BaseLogin;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse;
+use Filament\Auth\Pages\Login as BaseLogin;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Component;
 
 /**
  * Custom Login page to override default Filament behaviors.
- * Inspired by the 'RestrictedAdminLogin' from the diplomatico project.
+ * Updated for Filament v5.
  */
 class CustomLogin extends BaseLogin
 {
@@ -28,20 +29,18 @@ class CustomLogin extends BaseLogin
         return new HtmlString('');
     }
 
-    protected function getForms(): array
+    /**
+     * Override the form to add frontend signal components for device fingerprinting.
+     */
+    public function form(Schema $schema): Schema
     {
-        return [
-            'form' => $this->form(
-                $this->makeForm()
-                    ->schema([
-                        $this->getEmailFormComponent(),
-                        $this->getPasswordFormComponent(),
-                        $this->getRememberFormComponent(),
-                        ...$this->getFrontendSignalComponents(),
-                    ])
-                    ->statePath('data'),
-            ),
-        ];
+        return parent::form($schema)
+            ->components([
+                ...$this->getEmailFormComponent() ? [$this->getEmailFormComponent()] : [],
+                ...$this->getPasswordFormComponent() ? [$this->getPasswordFormComponent()] : [],
+                ...$this->getRememberFormComponent() ? [$this->getRememberFormComponent()] : [],
+                ...$this->getFrontendSignalComponents(),
+            ]);
     }
 
     protected function getFrontendSignalComponents(): array
@@ -79,7 +78,7 @@ class CustomLogin extends BaseLogin
         /** @var User|null $user */
         $user = User::query()->where('email', $data['email'])->first();
 
-        // 3. Optional: Validate device before regular authentication attempt
+        // 3. Validate device before regular authentication attempt
         if ($user && ! $securityService->validateDeviceAccess($user, $deviceData)) {
             throw ValidationException::withMessages([
                 'data.email' => 'Acceso denegado desde este dispositivo.',

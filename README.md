@@ -23,6 +23,7 @@ cd laravel-template
 
 # 2. Generar nuevo proyecto
 powershell -NoProfile -File .\setup-laravel-architecture.ps1 -Target ..\MiProyecto -Fresh
+powershell -NoProfile -File .\setup-laravel-architecture.ps1 -Target ..\camaraviewer -Fresh
 
 # 3. Entrar al proyecto generado
 cd ..\MiProyecto
