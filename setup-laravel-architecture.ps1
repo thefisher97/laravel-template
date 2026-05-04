@@ -114,7 +114,7 @@ if (Test-Path (Join-Path $Target "composer.json")) {
                     Write-Host "Running composer update (resolving all dependencies)..." -ForegroundColor Yellow
                     composer update --quiet
                     if ($LASTEXITCODE -ne 0) {
-                        Write-Host "[WARN] composer update failed — check output above and resolve manually" -ForegroundColor Yellow
+                        Write-Host "[WARN] composer update failed â€” check output above and resolve manually" -ForegroundColor Yellow
                     }
 
                     php artisan pest:install --quiet
@@ -139,7 +139,7 @@ if (Test-Path $providersFile) {
     $providerClass = "    App\Providers\Filament\AdminPanelProvider::class,"
 
     if ($content -notlike "*AdminPanelProvider*") {
-        $content = $content -replace "(\];)", "$providerClass`n`$1"
+        $content = ($content -replace '(\];)', "$providerClass`n") + '];'
         Set-Content -Path $providersFile -Value $content
         Write-Host "[OK] AdminPanelProvider registrado en bootstrap/providers.php" -ForegroundColor Green
     } else {
@@ -161,12 +161,12 @@ if (Test-Path $loggingConfig) {
             'replace_placeholders' => true,
         ],
 "@
-        $content = $content -replace "('channels' => \[)", "`$1$auditChannel"
+        $content = $content -replace "('channels' => \[)", ('${1}' + $auditChannel)
         try {
             Set-Content -Path $loggingConfig -Value $content -ErrorAction Stop
             Write-Host "[OK] Canal audit agregado a config/logging.php" -ForegroundColor Green
         } catch {
-            Write-Host "[WARN] No se pudo escribir config/logging.php (archivo en uso). Agrégalo manualmente." -ForegroundColor Yellow
+            Write-Host "[WARN] No se pudo escribir config/logging.php (archivo en uso). AgrÃ©galo manualmente." -ForegroundColor Yellow
         }
     } else {
         Write-Host "[SKIP] Canal audit ya existia" -ForegroundColor Gray
